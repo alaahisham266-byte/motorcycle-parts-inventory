@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مخزن الموتوسيكلات</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap">
+<style>
+/* Layout: workshop header band, money tiles, alerts with reasons, search + table (cards on phones) */
+:root{--bg:#eef0f3;--card:#fff;--fg:#171b22;--mute:#5d6675;--line:#dde1e8;--band:#161a21;--band-fg:#f6f7f9;
+--accent:#ffb81c;--accent-fg:#1c1400;--bad:#c4281c;--bad-bg:#fdecea;--warn:#8a5a00;--warn-bg:#fff3d6;--ok:#17713f;--ok-bg:#e4f5ea;--font:'Cairo',system-ui,Tahoma,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1217;--card:#181d25;--fg:#eceef2;--mute:#9aa4b4;--line:#2a313d;--band:#1f2530;--band-fg:#f6f7f9;--bad:#ff8479;--bad-bg:#3a1b19;--warn:#ffcc55;--warn-bg:#382a0c;--ok:#6fd69a;--ok-bg:#12301f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f1217;--card:#181d25;--fg:#eceef2;--mute:#9aa4b4;--line:#2a313d;--band:#1f2530;--band-fg:#f6f7f9;--bad:#ff8479;--bad-bg:#3a1b19;--warn:#ffcc55;--warn-bg:#382a0c;--ok:#6fd69a;--ok-bg:#12301f;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.6;direction:rtl}
+.wrap{max-width:1500px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--band);color:var(--band-fg);border-bottom:6px solid;border-image:repeating-linear-gradient(-45deg,var(--accent) 0 14px,#111 14px 28px) 6}
+header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding-block:18px}
+h1{margin:0;font-size:1.7rem;font-weight:900}
+header p{margin:0;opacity:.75;font-size:.85rem}
+main{padding-block:18px 40px;display:flex;flex-direction:column;gap:16px}
+button{font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:8px;padding:7px 14px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+button.danger{color:var(--bad)}
+button.sm{padding:3px 10px;font-size:.82rem}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,textarea{font:inherit;background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:8px 12px;width:100%}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;min-width:0}
+.stat span{display:block;color:var(--mute);font-size:.82rem}
+.stat b{font-size:1.5rem;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.stat.main{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.stat.main span{color:var(--accent-fg)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.panel h2{margin:0 0 8px;font-size:1.05rem}
+.alerts{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}
+.alert{display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:8px;padding:6px 12px;background:var(--warn-bg);color:var(--warn)}
+.alert.bad{background:var(--bad-bg);color:var(--bad)}
+.alert div{min-width:0;overflow-wrap:anywhere}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tools input{flex:1 1 240px;width:auto;font-size:1.05rem}
+.chip[aria-pressed="true"]{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+.tablebox{overflow:auto;max-height:70vh;background:var(--card);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums;font-size:.88rem}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
+th{position:sticky;top:0;background:var(--band);color:var(--band-fg);white-space:normal;min-width:82px;font-size:.78rem;z-index:2;line-height:1.4}
+th:first-child,td:first-child{position:sticky;right:0;text-align:right;min-width:150px;white-space:normal}
+td:first-child{background:var(--card);font-weight:700;z-index:1}
+th:first-child{z-index:3}
+.num{display:inline-block;min-width:34px;border-radius:6px;padding:0 6px;font-weight:700}
+.num.low{background:var(--warn-bg);color:var(--warn)}
+.num.out{background:var(--bad-bg);color:var(--bad)}
+.acts{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.tag{font-size:.7rem;border:1px solid var(--line);border-radius:99px;padding:0 7px;color:var(--mute);font-weight:400}
+.cards{display:none;flex-direction:column;gap:10px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.item h3{margin:0 0 8px;font-size:1.05rem;overflow-wrap:anywhere}
+.item dl{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;margin:0 0 10px}
+.item dl div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dashed var(--line);font-size:.8rem;min-width:0}
+.item dt{color:var(--mute)}.item dd{margin:0;font-weight:700;white-space:nowrap}
+.item .acts{justify-content:flex-start}
+td .acts{flex-wrap:nowrap}
+.empty{text-align:center;padding:36px 16px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--fg);width:min(560px,94vw);max-height:90vh;padding:18px;direction:rtl}
+dialog::backdrop{background:#0009}
+dialog h2{margin:0 0 12px;font-size:1.2rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:.83rem;font-weight:700;min-width:0}
+label.wide{grid-column:1/-1}
+.err{color:var(--bad);font-weight:700;margin:8px 0 0;min-height:1.6em}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#toast{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom,0px));right:50%;transform:translateX(50%);background:var(--fg);color:var(--bg);padding:8px 18px;border-radius:99px;font-weight:700;max-width:92vw;z-index:20}
+.note{color:var(--mute);font-size:.8rem}
+@media (max-width:860px){.stats{grid-template-columns:1fr 1fr}.tablebox{display:none}.cards{display:flex}.stat b{font-size:1.2rem}}
+body{margin:0}[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<header><div class="wrap">
+  <div><h1>🏍️ مخزن الموتوسيكلات</h1><p id="mode">جاري التحميل…</p></div>
+  <button class="primary" id="add" disabled>+ صنف جديد</button>
+</div></header>
+
+<main class="wrap">
+  <section class="stats" id="stats"></section>
+  <section class="panel"><h2 id="alertTitle">التنبيهات</h2><div class="alerts" id="alerts"></div></section>
+  <div class="tools">
+    <input id="q" type="search" placeholder="🔍 ابحث باسم الصنف…" aria-label="بحث باسم الصنف">
+    <button class="chip" data-f="all" aria-pressed="true">الكل</button>
+    <button class="chip" data-f="alert" aria-pressed="false">عليها تنبيه</button>
+  </div>
+  <div class="tablebox" id="tablebox"><table><thead><tr id="head"></tr></thead><tbody id="body"></tbody></table></div>
+  <div class="cards" id="cards"></div>
+  <div class="panel empty" id="empty" hidden></div>
+  <div class="tools">
+    <button id="csv">تنزيل الجرد (Excel)</button>
+    <button id="backup">نسخة احتياطية</button>
+    <button id="restore">استرجاع نسخة</button>
+    <button id="period">بدء فترة جديدة</button>
+  </div>
+  <div class="note">متبقي المخزن = أول المدة + الوارد − المنقول للمحل. متبقي المحل = أول المدة + الوارد المباشر + المنقول − المباع. القيم محسوبة بسعر البيع الحالي. التنبيه يظهر لما المتبقي يوصل 5 أو أقل.</div>
+</main>
+
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+
+<script>
+const LIMIT=5, KEY='moto-stock-v1';
+const FIELDS=[['wOpen','رصيد المخزن أول المدة'],['wIn','وارد المخزن'],['sOpen','رصيد المحل أول المدة'],['sIn','وارد المحل مباشرة'],['moved','منقول من المخزن للمحل'],['sold','عدد المباع'],['price','سعر بيع القطعة']];
+const CALC=[['wLeft','المتبقي في المخزن'],['sLeft','المتبقي في المحل'],['total','إجمالي المتبقي'],['soldVal','قيمة المباع التقديرية'],['wVal','قيمة المخزن بسعر البيع'],['sVal','قيمة المحل بسعر البيع'],['tVal','قيمة المتبقي بسعر البيع']];
+const MONEY=new Set(['price','soldVal','wVal','sVal','tVal']);
+let items=[], filter='all', db=null, downloads=null, ready=false;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const round=n=>Math.round(n*100)/100;
+const fmt=n=>round(n).toLocaleString('en-US');
+// تحويل الأرقام العربي لإنجليزي
+const digits=s=>String(s).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/٫/g,'.').replace(/[٬,]/g,'');
+// توحيد الحروف عشان البحث
+const norm=s=>digits(s).toLowerCase().replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').trim();
+
+function clean(r){
+  const o={id:/^[\w-]{1,60}$/.test(r.id)?r.id:newId(),name:String(r.name||'').slice(0,120),sample:!!r.sample,at:Number(r.at)||Date.now()};
+  FIELDS.forEach(([k])=>o[k]=Math.max(0,Number(r[k])||0));
+  return o;
+}
+function newId(){return 'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
+function calc(i){
+  const wLeft=i.wOpen+i.wIn-i.moved, sLeft=i.sOpen+i.sIn+i.moved-i.sold;
+  return {...i,wLeft,sLeft,total:wLeft+sLeft,soldVal:i.sold*i.price,wVal:wLeft*i.price,sVal:sLeft*i.price,tVal:(wLeft+sLeft)*i.price};
+}
+function alertsOf(c){
+  const out=[];
+  for(const [place,n] of [['المحل',c.sLeft],['المخزن',c.wLeft]]){
+    if(n<0) out.push({bad:true,text:`غلط في الحساب: رصيد ${place} بالسالب (${fmt(n)}). ${place==='المحل'?'المباع أكتر من اللي دخل المحل':'المنقول أكتر من اللي دخل المخزن'}، راجع الأرقام.`});
+    else if(n===0) out.push({bad:true,text:`خلص من ${place} (الرصيد 0).`+hint(place,c)});
+    else if(n<=LIMIT) out.push({bad:false,text:`الكمية قليلة في ${place}: فاضل ${fmt(n)} بس.`+hint(place,c)});
+  }
+  return out;
+}
+function hint(place,c){
+  if(place==='المحل') return c.wLeft>0?` انقل من المخزن (فيه ${fmt(c.wLeft)}).`:' والمخزن فاضي، اطلب بضاعة.';
+  return ' محتاج تطلب وارد للمخزن.';
+}
+
+function render(){
+  const all=items.map(calc).sort((a,b)=>a.at-b.at);
+  const q=norm($('q').value);
+  const list=all.filter(c=>(!q||norm(c.name).includes(q))&&(filter==='all'||alertsOf(c).length));
+  const sum=k=>all.reduce((s,c)=>s+c[k],0);
+  $('stats').innerHTML=[['soldVal','قيمة المباع التقديرية',1],['wVal','قيمة المخزن بسعر البيع'],['sVal','قيمة المحل بسعر البيع'],['tVal','قيمة المتبقي بسعر البيع']]
+    .map(([k,l,m])=>`<div class="stat${m?' main':''}"><span>${l}</span><b>${fmt(sum(k))}</b> ج.م</div>`).join('');
+  const al=all.flatMap(c=>alertsOf(c).map(a=>({...a,c}))).sort((a,b)=>b.bad-a.bad);
+  $('alertTitle').textContent=al.length?`🔔 التنبيهات (${al.length})`:'🔔 التنبيهات';
+  $('alerts').innerHTML=al.length?al.map(a=>`<div class="alert${a.bad?' bad':''}"><div><b>${esc(a.c.name)}</b> — ${a.text}</div><button class="sm" data-a="show" data-id="${a.c.id}">عرض</button></div>`).join('')
+    :`<div class="note">${all.length?'✅ كل الأصناف رصيدها أكتر من 5 في المحل والمخزن.':'لسه مفيش أصناف.'}</div>`;
+  $('head').innerHTML=['اسم الصنف',...FIELDS.map(f=>f[1]),...CALC.map(f=>f[1]),'العمليات'].map(t=>`<th>${t}</th>`).join('');
+  const val=(c,k)=>{
+    if(k==='wLeft'||k==='sLeft'){const n=c[k];return `<span class="num ${n<=0?'out':n<=LIMIT?'low':''}" dir="ltr">${fmt(n)}</span>`}
+    return `<span dir="ltr">${fmt(c[k])}</span>`;
+  };
+  const acts=c=>`<div class="acts">${[['sell','بيع'],['move','نقل للمحل'],['inW','وارد مخزن'],['inS','وارد محل'],['edit','تعديل']].map(([a,l])=>`<button class="sm${a==='sell'?' primary':''}" data-a="${a}" data-id="${c.id}">${l}</button>`).join('')}</div>`;
+  const nm=c=>esc(c.name)+(c.sample?' <span class="tag">مثال</span>':'');
+  $('body').innerHTML=list.map(c=>`<tr><td>${nm(c)}</td>${[...FIELDS,...CALC].map(([k])=>`<td>${val(c,k)}</td>`).join('')}<td>${acts(c)}</td></tr>`).join('');
+  $('cards').innerHTML=list.map(c=>`<article class="item"><h3>${nm(c)}</h3><dl>${[...CALC.slice(0,3),...FIELDS,...CALC.slice(3)].map(([k,l])=>`<div><dt>${l}</dt><dd>${val(c,k)}${MONEY.has(k)?' ج':''}</dd></div>`).join('')}</dl>${acts(c)}</article>`).join('');
+  $('tablebox').hidden=!list.length; $('cards').hidden=!list.length;
+  const e=$('empty'); e.hidden=!!list.length;
+  if(!ready) e.textContent='جاري تحميل الأصناف…';
+  else if(!all.length) e.innerHTML='<h2>ابدأ بإضافة أول صنف</h2><p class="note">دوس "+ صنف جديد" فوق، أو جرّب البرنامج بأمثلة تقدر تمسحها بعدين.</p><button data-a="samples">جرّب بأمثلة</button>';
+  else if(!list.length) e.textContent=q?'مفيش صنف بالاسم ده.':'مفيش أصناف عليها تنبيه.';
+  if(all.some(c=>c.sample)){e.hidden=false;e.innerHTML=(list.length?'':'<p>مفيش نتايج.</p>')+'<span class="note">فيه أصناف أمثلة للتجربة. </span><button class="sm danger" data-a="clearSamples">امسح الأمثلة</button>'}
+}
+
+/* ===== الحفظ ===== */
+function loadLocal(){try{items=JSON.parse(localStorage.getItem(KEY)||'[]').map(clean)}catch(e){items=[]}}
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(items));return true}catch(e){return false}}
+async function put(list,removeIds=[]){
+  const prev=items.slice();
+  const map=new Map(items.map(i=>[i.id,i]));
+  list.forEach(i=>map.set(i.id,i)); removeIds.forEach(id=>map.delete(id));
+  items=[...map.values()]; render();
+  if(!db){ if(!saveLocal()) toast('⚠️ المتصفح مش بيحفظ، افتح الرابط في متصفح عادي مش خاص'); return true }
+  try{
+    for(const i of list) await db.collection('items').doc(i.id).set(i);
+    for(const id of removeIds) await db.collection('items').doc(id).delete();
+    return true;
+  }catch(err){items=prev;render();toast('⚠️ الحفظ ما تمش. اتأكد من النت وحاول تاني');return false}
+}
+function setReady(text){ready=true;$('mode').textContent=text;$('add').disabled=false;render()}
+function useLocal(){db=null;loadLocal();setReady('✔ كل اللي بتكتبه بيتحفظ تلقائيًا على الجهاز ده — اعمل نسخة احتياطية كل أسبوع')}
+async function start(){
+  render();
+  if(!window.claude?.use) return useLocal();
+  claude.use('downloads').then(d=>downloads=d).catch(()=>{});
+  const timer=setTimeout(()=>{if(!ready)$('empty').textContent='التحميل متأخر… اتأكد من النت وافتح الرابط تاني.'},10000);
+  try{
+    const [d,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    const can=user?await user.can('data.write'):null;
+    if(!d||can===false){clearTimeout(timer);return useLocal()}
+    db=d;
+    db.collection('items').onSnapshot(s=>{clearTimeout(timer);items=s.docs.map(x=>clean(x.data()));setReady('☁️ البيانات محفوظة أونلاين')},
+      ()=>{clearTimeout(timer);ready=false;$('add').disabled=true;$('mode').textContent='⚠️ الاتصال بالبيانات اتقطع، افتح الرابط تاني';});
+  }catch(e){clearTimeout(timer);useLocal()}
+}
+
+/* ===== النوافذ ===== */
+const dlg=$('dlg');
+function open(html,onSubmit){
+  dlg.innerHTML=`<form novalidate>${html}<p class="err" id="err" role="alert"></p><div class="row"><button class="primary" type="submit" id="ok">حفظ</button><button type="button" data-a="close">إلغاء</button><span id="extra"></span></div></form>`;
+  dlg.querySelector('form').onsubmit=async e=>{e.preventDefault();const msg=await onSubmit(e.target);if(msg)$('err').textContent=msg;else dlg.close()};
+  dlg.showModal();
+}
+const readNum=v=>{const s=digits(v).trim();if(s==='')return 0;const n=Number(s);return Number.isFinite(n)&&n>=0?n:NaN};
+function editItem(id){
+  const old=items.find(i=>i.id===id);
+  open(`<h2>${old?'تعديل صنف':'صنف جديد'}</h2><div class="grid"><label class="wide">اسم الصنف<input id="f_name" name="name" value="${old?esc(old.name):''}" autocomplete="off"></label>${FIELDS.map(([k,l])=>`<label>${l}<input id="f_${k}" name="${k}" inputmode="decimal" value="${old?old[k]:''}" placeholder="0"></label>`).join('')}</div>`,
+  async f=>{
+    const name=f.elements.namedItem('name').value.trim();
+    if(!name) return 'اكتب اسم الصنف.';
+    if(items.some(i=>i.id!==id&&norm(i.name)===norm(name))) return 'الصنف ده متسجل قبل كده.';
+    const o={id:old?.id||newId(),name,at:old?.at||Date.now(),sample:false};
+    for(const [k,l] of FIELDS){
+      const n=readNum(f.elements[k].value);
+      if(Number.isNaN(n)) return `خانة "${l}" لازم تكون رقم صفر أو أكبر.`;
+      if(k!=='price'&&!Number.isInteger(n)) return `خانة "${l}" لازم تكون عدد صحيح.`;
+      o[k]=n;
+    }
+    const c=calc(o);
+    if(c.wLeft<0) return 'المنقول للمحل أكتر من الموجود في المخزن.';
+    if(c.sLeft<0) return 'المباع أكتر من الموجود في المحل.';
+    if(await put([o])) toast('اتحفظ ✔'); else return 'الحفظ ما تمش.';
+  });
+  if(old){
+    $('extra').innerHTML='<button type="button" class="danger">مسح الصنف</button>';
+    let sure=false;
+    $('extra').firstChild.onclick=async e=>{
+      if(!sure){sure=true;e.target.textContent='دوس تاني للتأكيد';return}
+      if(await put([],[id])){dlg.close();toast('الصنف اتمسح')}
+    };
+  }
+}
+const OPS={sell:['تسجيل بيع','sold','sLeft','المحل'],move:['نقل من المخزن للمحل','moved','wLeft','المخزن'],inW:['وارد جديد للمخزن','wIn'],inS:['وارد جديد للمحل','sIn']};
+function quick(op,id){
+  const it=items.find(i=>i.id===id); if(!it) return;
+  const [title,key,src,place]=OPS[op];
+  open(`<h2>${title}: ${esc(it.name)}</h2><label>الكمية${src?` (المتاح في ${place}: ${fmt(calc(it)[src])})`:''}<input id="f_qty" name="qty" inputmode="numeric" autofocus></label>`,
+  async f=>{
+    const n=readNum(f.elements.qty.value), cur=items.find(i=>i.id===id);
+    if(!cur) return 'الصنف اتمسح.';
+    if(!Number.isInteger(n)||n<=0) return 'اكتب كمية أكبر من صفر.';
+    if(src&&n>calc(cur)[src]) return `الكمية أكتر من الموجود في ${place} (${fmt(calc(cur)[src])}).`;
+    const next={...cur,[key]:cur[key]+n};
+    if(!await put([next])) return 'الحفظ ما تمش.';
+    const a=alertsOf(calc(next));
+    toast(a.length?`🔔 ${next.name}: ${a[0].text}`:'اتسجل ✔');
+  });
+}
+
+/* ===== التصدير والنسخ ===== */
+async function offer(filename,text){
+  if(!window.claude){
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text]));a.download=filename.endsWith('.csv')?'stock.csv':'backup.json';
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);return;
+  }
+  if(downloads){
+    try{await downloads.save({filename,data:text});return}
+    catch(e){if(e.code==='declined')return}
+  }
+  open(`<h2>انسخ المحتوى واحفظه</h2><textarea id="f_out" rows="9" dir="auto" readonly>${esc(text)}</textarea>`,async()=>{
+    const t=$('f_out');t.select();
+    try{await navigator.clipboard.writeText(t.value);toast('اتنسخ ✔')}catch(e){return 'النص متحدد، انسخه بإيدك.'}
+  });
+  $('ok').textContent='نسخ';
+}
+$('csv').onclick=()=>{
+  const q=v=>{let s=String(v);if(/^[=+\-@]/.test(s)&&isNaN(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const rows=[['اسم الصنف',...[...FIELDS,...CALC].map(f=>f[1])],...items.map(calc).map(c=>[c.name,...[...FIELDS,...CALC].map(([k])=>round(c[k]))])];
+  offer('جرد المحل.csv','﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'));
+};
+$('backup').onclick=()=>offer('نسخة احتياطية.json',JSON.stringify(items.filter(i=>!i.sample)));
+$('restore').onclick=()=>{
+  if(!ready)return;
+  open('<h2>استرجاع نسخة احتياطية</h2><label>اختار ملف النسخة<input id="f_file" type="file" accept=".json,application/json,text/plain"></label><label>أو الصق النص هنا<textarea id="f_text" rows="5" dir="auto"></textarea></label><p class="note">الأصناف اللي في النسخة هتتضاف، واللي موجود منها هيتحدّث.</p>',
+  async()=>{
+    const file=$('f_file').files[0];
+    try{
+      const data=JSON.parse(file?await file.text():$('f_text').value);
+      const list=data.map(clean).filter(i=>i.name);
+      if(!list.length) return 'النسخة فاضية.';
+      if(!await put(list)) return 'الحفظ ما تمش.';
+      toast(`رجع ${list.length} صنف ✔`);
+    }catch(e){return 'الملف أو النص ده مش نسخة احتياطية صحيحة.'}
+  });
+  $('ok').textContent='استرجاع';
+};
+$('period').onclick=()=>{
+  if(!items.length)return toast('مفيش أصناف لسه');
+  open('<h2>بدء فترة جديدة</h2><p>المتبقي دلوقتي هيبقى هو رصيد أول المدة، وخانات الوارد والمنقول والمباع هترجع صفر.</p><p class="note">نزّل الجرد (Excel) الأول عشان تحتفظ بأرقام الفترة اللي فاتت.</p>',
+  async()=>{
+    const list=items.map(i=>{const c=calc(i);return {...i,wOpen:Math.max(0,c.wLeft),sOpen:Math.max(0,c.sLeft),wIn:0,sIn:0,moved:0,sold:0}});
+    if(!await put(list)) return 'الحفظ ما تمش.';
+    toast('بدأت فترة جديدة ✔');
+  });
+  $('ok').textContent='ابدأ الفترة';
+};
+
+let tt;
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,4500)}
+$('add').onclick=()=>editItem();
+$('q').oninput=render;
+document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{filter=b.dataset.f;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));render()});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]'); if(!b)return;
+  const a=b.dataset.a,id=b.dataset.id;
+  if(a==='close')dlg.close();
+  else if(a==='edit')editItem(id);
+  else if(OPS[a])quick(a,id);
+  else if(a==='show'){const i=items.find(x=>x.id===id);if(i){$('q').value=i.name;render();$('q').scrollIntoView({behavior:'smooth'})}}
+  else if(a==='samples')put([['تيل فرامل أمامي',20,10,8,0,5,9,85],['بوجيه',30,0,10,5,0,11,45],['جنزير 428',6,0,7,0,2,4,220]].map((r,n)=>clean({id:'sample'+n,name:r[0],wOpen:r[1],wIn:r[2],sOpen:r[3],sIn:r[4],moved:r[5],sold:r[6],price:r[7],sample:true,at:n+1})));
+  else if(a==='clearSamples')put([],items.filter(i=>i.sample).map(i=>i.id));
+});
+start();
+navigator.storage?.persist?.();
+</script>
+</body>
+</html>
